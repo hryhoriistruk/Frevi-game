@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frevi Office Marketplace - Services Edition</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #ui-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            max-width: 300px;
+            z-index: 10;
+        }
+
+        #dialogue-box {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            padding: 20px;
+            border-radius: 15px;
+            max-width: 600px;
+            width: 90%;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(20px);
+            z-index: 100;
+        }
+
+        #dialogue-box h3 {
+            margin: 0 0 10px 0;
+            color: #D97356;
+        }
+
+        #dialogue-content {
+            margin: 10px 0;
+            line-height: 1.6;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .dialogue-option {
+            background: #f0f0f0;
+            border: 2px solid #D97356;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .dialogue-option:hover {
+            background: #D97356;
+            color: white;
+            transform: translateX(5px);
+        }
+
+        #custom-question-container {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+        }
+
+        #custom-question-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #D97356;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+
+        #custom-question-submit {
+            background: #D97356;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-top: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        #custom-question-submit:hover {
+            background: #c85a3f;
+            transform: translateY(-2px);
+        }
+
+        #custom-question-submit:disabled {
+            background: #999;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(217, 115, 86, 0.3);
+            border-radius: 50%;
+            border-top-color: #D97356;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .instruction {
+            opacity: 0.8;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        #interaction-prompt {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            display: none;
+            font-size: 14px;
+            z-index: 50;
+        }
+
+        #chaos-meter {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+
+        #chaos-bar {
+            width: 200px;
+            height: 20px;
+            background: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        #chaos-fill {
+            height: 100%;
+            background: linear-gradient(to right, #32cd32, #ffa500, #ff0000);
+            width: 0%;
+            transition: width 0.5s;
+        }
+
+        #marketplace-ui {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 10;
+        }
+
+        #player-stats {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            min-width: 200px;
+        }
+
+        #player-stats h3 {
+            margin: 0 0 10px 0;
+            color: #D97356;
+        }
+
+        #player-stats p {
+            margin: 5px 0;
+            font-weight: bold;
+        }
+
+        #player-stats button {
+            width: 100%;
+            margin: 5px 0;
+            padding: 10px;
+            background: #D97356;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        #player-stats button:hover {
+            background: #c85a3f;
+            transform: translateY(-2px);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 200;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 80%;
+            max-width: 900px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 20px;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: #f0f0f0;
+        }
+
+        .tab.active {
+            border-bottom-color: #D97356;
+            color: #D97356;
+        }
+
+        .marketplace-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .marketplace-item {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #ddd;
+            transition: all 0.3s;
+        }
+
+        .marketplace-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            border-color: #D97356;
+        }
+
+        .marketplace-item h3 {
+            margin: 0 0 10px 0;
+            color: #D97356;
+            font-size: 18px;
+        }
+
+        .marketplace-item .icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        .marketplace-item p {
+            margin: 5px 0;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .marketplace-item .price {
+            font-weight: bold;
+            color: #32cd32;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+
+        .marketplace-item button {
+            width: 100%;
+            padding: 10px;
+            background: #D97356;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .marketplace-item button:hover {
+            background: #c85a3f;
+        }
+
+        .marketplace-item button:disabled {
+            background: #999;
+            cursor: not-allowed;
+        }
+
+        .service-offer {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+
+        .service-offer h3 {
+            margin: 0 0 10px 0;
+        }
+
+        .service-offer .price {
+            font-weight: bold;
+            color: #ffd700;
+            margin: 10px 0;
+        }
+
+        .service-offer button {
+            padding: 10px 20px;
+            background: white;
+            color: #667eea;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .service-offer button:hover {
+            transform: scale(1.05);
+        }
+
+        .my-service {
+            background: linear-gradient(135deg, #32cd32 0%, #228b22 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+
+        .my-service h3 {
+            margin: 0 0 10px 0;
+        }
+
+        .my-service .price {
+            font-weight: bold;
+            color: #ffd700;
+            margin: 10px 0;
+        }
+
+        .my-service button {
+            padding: 10px 20px;
+            background: white;
+            color: #32cd32;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .my-service button:hover {
+            transform: scale(1.05);
+        }
+
+        .notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 20px 40px;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            display: none;
+            z-index: 300;
+            animation: fadeInOut 2s;
+        }
+
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0; }
+            10%, 90% { opacity: 1; }
+        }
+
+        .floating-text {
+            position: absolute;
+            color: #ff0;
+            font-size: 24px;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 2s ease-out forwards;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            z-index: 50;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-100px); }
+        }
+
+        .level-badge {
+            background: #667eea;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+            display: inline-block;
+            margin-top: 5px;
+        }
+
+        .form-group {
+            margin: 15px 0;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+
+        .form-group textarea {
+            height: 80px;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+<div id="canvas-container"></div>
+
+<div id="ui-overlay">
+    <h2>Frevi Office</h2>
+    <p style="font-size: 20px;">🛒 SERVICE MARKETPLACE</p>
+    <p>WASD - Move</p>
+    <p>Mouse - Look</p>
+    <p>E - Interact</p>
+    <p>SPACE - Dance</p>
+    <p>ESC - Close</p>
+    <p class="instruction">💡 Buy & sell services to earn credits!</p>
+</div>
+
+<div id="dialogue-box">
+    <h3 id="dialogue-name">Name</h3>
+    <div id="dialogue-content">Content</div>
+    <div id="dialogue-options"></div>
+    <div id="custom-question-container">
+        <p style="margin: 5px 0; font-size: 14px; opacity: 0.8; text-align: center;">━━━ Or ask your own question ━━━</p>
+        <input type="text" id="custom-question-input" placeholder="Ask anything!" maxlength="200">
+        <button id="custom-question-submit">Ask Question</button>
+    </div>
+</div>
+
+<div id="interaction-prompt">Press E</div>
+
+<div id="chaos-meter">
+    <strong>Office Chaos Level</strong>
+    <div id="chaos-bar">
+        <div id="chaos-fill"></div>
+    </div>
+</div>
+
+<div id="marketplace-ui">
+    <div id="player-stats">
+        <h3>💰 Resources</h3>
+        <p>💵 Credits: <span id="credits">1000</span></p>
+        <p>⭐ Reputation: <span id="reputation">0</span></p>
+        <p>🎯 Active Services: <span id="service-count">0</span></p>
+        <button id="marketplace-btn">🛒 Marketplace</button>
+        <button id="my-services-btn">📋 My Services</button>
+        <button id="create-service-btn">➕ Create Service</button>
+    </div>
+</div>
+
+<div id="marketplace-modal" class="modal">
+    <div class="modal-content">
+        <span class="close" data-modal="marketplace">&times;</span>
+        <h2>🛒 Frevi Services Marketplace</h2>
+        <div class="tabs">
+            <button class="tab active" data-tab="buy">🛍️ Buy Services</button>
+            <button class="tab" data-tab="sell">💰 Sell Services</button>
+            <button class="tab" data-tab="my-services">📊 My Services</button>
+        </div>
+        <div id="marketplace-content"></div>
+    </div>
+</div>
+
+<div id="create-service-modal" class="modal">
+    <div class="modal-content">
+        <span class="close" data-modal="create-service">&times;</span>
+        <h2>➕ Create New Service</h2>
+        <div class="form-group">
+            <label for="service-name">Service Name:</label>
+            <input type="text" id="service-name" placeholder="e.g., Web Development, AI Consulting...">
+        </div>
+        <div class="form-group">
+            <label for="service-description">Description:</label>
+            <textarea id="service-description" placeholder="Describe your service..."></textarea>
+        </div>
+        <div class="form-group">
+            <label for="service-price">Price (credits):</label>
+            <input type="number" id="service-price" min="10" max="10000" value="100">
+        </div>
+        <div class="form-group">
+            <label for="service-category">Category:</label>
+            <select id="service-category">
+                <option value="tech">💻 Technology</option>
+                <option value="design">🎨 Design</option>
+                <option value="consulting">🤝 Consulting</option>
+                <option value="education">📚 Education</option>
+                <option value="other">🔧 Other</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="service-duration">Duration (days):</label>
+            <input type="number" id="service-duration" min="1" max="30" value="7">
+        </div>
+        <button onclick="createNewService()" style="background: #D97356; color: white; padding: 15px 30px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold;">Create Service</button>
+    </div>
+</div>
+
+<div id="notification"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+    // Game state
+    const gameState = {
+        credits: 1000,
+        reputation: 0,
+        myServices: [],
+        purchasedServices: [],
+        activeServiceOffers: [],
+        completedServices: 0,
+        totalEarnings: 0,
+        totalSpent: 0,
+        serviceCategories: {
+            'tech': '💻 Technology',
+            'design': '🎨 Design',
+            'consulting': '🤝 Consulting',
+            'education': '📚 Education',
+            'other': '🔧 Other'
+        }
+    };
+
+    // Sample service offers from other "players"
+    const sampleServiceOffers = [
+        {id: 'web_dev', name: 'Website Development', description: 'Professional website development with modern technologies', price: 500, category: 'tech', duration: 14, seller: 'DevPro', rating: 4.8},
+        {id: 'ai_consult', name: 'AI Consulting', description: 'Expert AI consultation and implementation', price: 300, category: 'consulting', duration: 7, seller: 'AI Expert', rating: 4.9},
+        {id: 'logo_design', name: 'Logo Design', description: 'Creative logo design for your business', price: 150, category: 'design', duration: 3, seller: 'Design Guru', rating: 4.7},
+        {id: 'python_tutor', name: 'Python Tutoring', description: 'Learn Python programming from basics to advanced', price: 200, category: 'education', duration: 30, seller: 'Code Mentor', rating: 4.6},
+        {id: 'seo_audit', name: 'SEO Audit', description: 'Comprehensive SEO analysis and recommendations', price: 250, category: 'tech', duration: 5, seller: 'SEO Master', rating: 4.5},
+        {id: 'social_media', name: 'Social Media Management', description: 'Manage your social media presence effectively', price: 180, category: 'consulting', duration: 30, seller: 'Social Pro', rating: 4.4}
+    ];
+
+    // Scene setup
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf5f5f5);
+    scene.fog = new THREE.Fog(0xf5f5f5, 10, 50);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 1.6, 5);
+
+    const renderer = new THREE.WebGLRenderer({antialias: true});
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    scene.add(ambientLight);
+
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.5);
+    directionalLight.position.set(10, 15, 10);
+    directionalLight.castShadow = true;
+    scene.add(directionalLight);
+
+    // Floor
+    const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(40, 40),
+        new THREE.MeshStandardMaterial({color: 0xdcdcdc})
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Walls
+    const wallMaterial = new THREE.MeshStandardMaterial({color: 0xf8f8f8});
+
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(40, 10), wallMaterial);
+    backWall.position.set(0, 5, -20);
+    scene.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(40, 10), wallMaterial);
+    leftWall.position.set(-20, 5, 0);
+    leftWall.rotation.y = Math.PI / 2;
+    scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(40, 10), wallMaterial);
+    rightWall.position.set(20, 5, 0);
+    rightWall.rotation.y = -Math.PI / 2;
+    scene.add(rightWall);
+
+    // Service desks
+    const serviceDesk1 = new THREE.Mesh(
+        new THREE.BoxGeometry(3, 0.8, 1.5),
+        new THREE.MeshStandardMaterial({color: 0x2e8b57})
+    );
+    serviceDesk1.position.set(-15, 0.4, 15);
+    serviceDesk1.userData.type = 'service_desk';
+    scene.add(serviceDesk1);
+
+    const serviceDesk2 = new THREE.Mesh(
+        new THREE.BoxGeometry(3, 0.8, 1.5),
+        new THREE.MeshStandardMaterial({color: 0x4682b4})
+    );
+    serviceDesk2.position.set(15, 0.4, 15);
+    serviceDesk2.userData.type = 'service_desk';
+    scene.add(serviceDesk2);
+
+    // Characters
+    const characters = [];
+
+    function createCharacter(name, role, x, z, color) {
+        const group = new THREE.Group();
+
+        const torso = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.25, 0.3, 0.8, 8),
+            new THREE.MeshStandardMaterial({color: color})
+        );
+        torso.position.y = 0.6;
+        torso.castShadow = true;
+        group.add(torso);
+
+        const head = new THREE.Mesh(
+            new THREE.SphereGeometry(0.25, 8, 6),
+            new THREE.MeshStandardMaterial({color: 0xffdbac})
+        );
+        head.position.y = 1.25;
+        head.castShadow = true;
+        group.add(head);
+
+        group.position.set(x, 0, z);
+        group.userData = {name, role, conversations: []};
+
+        characters.push(group);
+        scene.add(group);
+        return group;
+    }
+
+    createCharacter('Hryhorii-Volodymyr Struk', 'CEO', -10, -5, 0x4169e1);
+    createCharacter('Yehor Demenchuk', 'CEO', 0, -5, 0x228b22);
+
+
+    // Player
+    const player = {
+        position: new THREE.Vector3(0, 1.6, 5),
+        speed: 0.1,
+        isDancing: false,
+        lastPosition: new THREE.Vector3()
+    };
+
+    const keys = {};
+    let chaosLevel = 0;
+    let currentCharacter = null;
+    let nearbyCharacter = null;
+    let mouseX = 0, mouseY = 0;
+
+    document.addEventListener('keydown', (e) => {
+        keys[e.key.toLowerCase()] = true;
+        if (e.key === ' ') {
+            player.isDancing = true;
+            chaosLevel = Math.min(100, chaosLevel + 5);
+        }
+        if (e.key.toLowerCase() === 'e' && nearbyCharacter) {
+            openDialogue(nearbyCharacter);
+        }
+        if (e.key === 'Escape') {
+            closeAllModals();
+        }
+    });
+
+    document.addEventListener('keyup', (e) => {
+        keys[e.key.toLowerCase()] = false;
+        if (e.key === ' ') player.isDancing = false;
+    });
+
+    document.addEventListener('mousemove', (e) => {
+        if (document.pointerLockElement === renderer.domElement) {
+            mouseX += e.movementX * 0.002;
+            mouseY -= e.movementY * 0.002;
+            mouseY = Math.max(-Math.PI/2, Math.min(Math.PI/2, mouseY));
+        }
+    });
+
+    renderer.domElement.addEventListener('click', () => {
+        if (!document.getElementById('dialogue-box').style.display ||
+            document.getElementById('dialogue-box').style.display === 'none') {
+            renderer.domElement.requestPointerLock();
+        }
+    });
+
+    function closeAllModals() {
+        document.getElementById('dialogue-box').style.display = 'none';
+        document.getElementById('marketplace-modal').style.display = 'none';
+        document.getElementById('create-service-modal').style.display = 'none';
+        currentCharacter = null;
+    }
+
+    // UI Functions
+    function updateUI() {
+        document.getElementById('credits').textContent = Math.floor(gameState.credits);
+        document.getElementById('reputation').textContent = Math.floor(gameState.reputation);
+        document.getElementById('service-count').textContent = gameState.myServices.length;
+        document.getElementById('chaos-fill').style.width = chaosLevel + '%';
+    }
+
+    function showNotification(text) {
+        const notif = document.getElementById('notification');
+        notif.textContent = text;
+        notif.style.display = 'block';
+        setTimeout(() => notif.style.display = 'none', 2000);
+    }
+
+    function createFloatingText(text, pos) {
+        const div = document.createElement('div');
+        div.className = 'floating-text';
+        div.textContent = text;
+
+        const screenPos = pos.clone().project(camera);
+        div.style.left = ((screenPos.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+        div.style.top = ((-screenPos.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 2000);
+    }
+
+    // Marketplace functions
+    document.getElementById('marketplace-btn').addEventListener('click', () => {
+        document.getElementById('marketplace-modal').style.display = 'block';
+        showMarketplaceTab('buy');
+    });
+
+    document.getElementById('create-service-btn').addEventListener('click', () => {
+        document.getElementById('create-service-modal').style.display = 'block';
+    });
+
+    document.getElementById('my-services-btn').addEventListener('click', () => {
+        document.getElementById('marketplace-modal').style.display = 'block';
+        showMarketplaceTab('my-services');
+    });
+
+    document.querySelectorAll('.close').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const modal = e.target.dataset.modal;
+            document.getElementById(modal + '-modal').style.display = 'none';
+        });
+    });
+
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', (e) => {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            e.target.classList.add('active');
+            showMarketplaceTab(e.target.dataset.tab);
+        });
+    });
+
+    function showMarketplaceTab(tab) {
+        const content = document.getElementById('marketplace-content');
+        content.innerHTML = '';
+
+        if (tab === 'buy') {
+            content.innerHTML = '<h3>🛍️ Available Services</h3><div class="marketplace-grid"></div>';
+            const grid = content.querySelector('.marketplace-grid');
+
+            sampleServiceOffers.forEach(service => {
+                const item = document.createElement('div');
+                item.className = 'service-offer';
+                item.innerHTML = `
+                    <h3>${service.name}</h3>
+                    <p>${service.description}</p>
+                    <p><strong>Seller:</strong> ${service.seller} ⭐ ${service.rating}</p>
+                    <p><strong>Category:</strong> ${gameState.serviceCategories[service.category]}</p>
+                    <p><strong>Duration:</strong> ${service.duration} days</p>
+                    <p class="price">💵 ${service.price} credits</p>
+                    <button onclick="purchaseService('${service.id}')">Buy Service</button>
+                `;
+                grid.appendChild(item);
+            });
+        } else if (tab === 'sell') {
+            content.innerHTML = `
+                <h3>💰 Sell Your Services</h3>
+                <p>Create and sell your own services to earn credits!</p>
+                <div style="text-align: center; margin: 30px 0;">
+                    <button onclick="document.getElementById('create-service-modal').style.display='block'"
+                            style="background: #D97356; color: white; padding: 15px 30px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold;">
+                        ➕ Create New Service
+                    </button>
+                </div>
+                <h4>Service Ideas:</h4>
+                <ul>
+                    <li>💻 Web Development</li>
+                    <li>🎨 Graphic Design</li>
+                    <li>📱 App Development</li>
+                    <li>📊 Data Analysis</li>
+                    <li>🎥 Video Editing</li>
+                    <li>📝 Content Writing</li>
+                </ul>
+            `;
+        } else if (tab === 'my-services') {
+            content.innerHTML = '<h3>📊 My Services</h3>';
+
+            if (gameState.myServices.length === 0) {
+                content.innerHTML += '<p>You haven\'t created any services yet. Create your first service to start earning!</p>';
+            } else {
+                gameState.myServices.forEach(service => {
+                    const div = document.createElement('div');
+                    div.className = 'my-service';
+                    div.innerHTML = `
+                        <h3>${service.name}</h3>
+                        <p>${service.description}</p>
+                        <p><strong>Category:</strong> ${gameState.serviceCategories[service.category]}</p>
+                        <p><strong>Duration:</strong> ${service.duration} days</p>
+                        <p class="price">💵 ${service.price} credits</p>
+                        <p><strong>Status:</strong> ${service.active ? '🟢 Active' : '🔴 Inactive'}</p>
+                        <button onclick="toggleService('${service.id}')">
+                            ${service.active ? 'Pause Service' : 'Activate Service'}
+                        </button>
+                        <button onclick="deleteService('${service.id}')" style="background: #dc143c; margin-left: 10px;">
+                            Delete
+                        </button>
+                    `;
+                    content.appendChild(div);
+                });
+            }
+        }
+    }
+
+    window.purchaseService = function(serviceId) {
+        const service = sampleServiceOffers.find(s => s.id === serviceId);
+        if (!service) return;
+
+        if (gameState.credits >= service.price) {
+            gameState.credits -= service.price;
+            gameState.totalSpent += service.price;
+            gameState.purchasedServices.push({
+                ...service,
+                purchaseDate: new Date(),
+                completionDate: new Date(Date.now() + service.duration * 24 * 60 * 60 * 1000)
+            });
+
+            showNotification(`✅ Purchased "${service.name}" for ${service.price} credits!`);
+            updateUI();
+        } else {
+            showNotification('❌ Not enough credits!');
+        }
+    };
+
+    window.createNewService = function() {
+        const name = document.getElementById('service-name').value;
+        const description = document.getElementById('service-description').value;
+        const price = parseInt(document.getElementById('service-price').value);
+        const category = document.getElementById('service-category').value;
+        const duration = parseInt(document.getElementById('service-duration').value);
+
+        if (!name || !description || price < 10) {
+            showNotification('❌ Please fill all fields correctly!');
+            return;
+        }
+
+        const newService = {
+            id: 'service_' + Date.now(),
+            name,
+            description,
+            price,
+            category,
+            duration,
+            active: true,
+            created: new Date(),
+            earnings: 0,
+            sales: 0
+        };
+
+        gameState.myServices.push(newService);
+        showNotification(`✅ Created new service: "${name}"!`);
+        updateUI();
+        document.getElementById('create-service-modal').style.display = 'none';
+
+        // Clear form
+        document.getElementById('service-name').value = '';
+        document.getElementById('service-description').value = '';
+        document.getElementById('service-price').value = '100';
+    };
+
+    window.toggleService = function(serviceId) {
+        const service = gameState.myServices.find(s => s.id === serviceId);
+        if (service) {
+            service.active = !service.active;
+            showNotification(service.active ? `✅ Activated "${service.name}"` : `⏸️ Paused "${service.name}"`);
+            showMarketplaceTab('my-services');
+        }
+    };
+
+    window.deleteService = function(serviceId) {
+        if (confirm('Are you sure you want to delete this service?')) {
+            gameState.myServices = gameState.myServices.filter(s => s.id !== serviceId);
+            showNotification('🗑️ Service deleted');
+            showMarketplaceTab('my-services');
+            updateUI();
+        }
+    };
+
+    // Simulate service sales and earnings
+    function simulateServiceSales() {
+        gameState.myServices.forEach(service => {
+            if (service.active && Math.random() < 0.1) { // 10% chance of sale
+                const saleAmount = service.price;
+                gameState.credits += saleAmount;
+                service.earnings += saleAmount;
+                service.sales++;
+                gameState.totalEarnings += saleAmount;
+                gameState.reputation += 1;
+
+                createFloatingText(`+${saleAmount}💵`, player.position);
+                showNotification(`💰 Sold "${service.name}" for ${saleAmount} credits!`);
+            }
+        });
+    }
+
+    // Dialogue
+    function openDialogue(character) {
+        currentCharacter = character;
+        document.getElementById('dialogue-box').style.display = 'block';
+        document.getElementById('dialogue-name').textContent = character.userData.name + ' - ' + character.userData.role;
+
+        const greeting = `Hello! I'm ${character.userData.name}. Interested in our services marketplace?`;
+        document.getElementById('dialogue-content').innerHTML = `<p><strong>${character.userData.name}:</strong> ${greeting}</p>`;
+
+        document.getElementById('dialogue-options').innerHTML = `
+            <div class="dialogue-option" onclick="selectDialogue('Tell me about the marketplace')">Tell me about the marketplace</div>
+            <div class="dialogue-option" onclick="selectDialogue('What services are popular?')">What services are popular?</div>
+            <div class="dialogue-option" onclick="selectDialogue('How can I earn more?')">How can I earn more?</div>
+        `;
+    }
+
+    window.selectDialogue = function(text) {
+        if (!currentCharacter) return;
+
+        const responses = {
+            "Tell me about the marketplace": "Our marketplace connects service providers with clients. You can buy services or create your own to earn credits!",
+            "What services are popular?": "Tech services like web development and AI consulting are very popular. Design and tutoring services also do well!",
+            "How can I earn more?": "Create high-quality services, maintain good ratings, and be active. The more reputation you have, the more you can charge!"
+        };
+
+        const response = responses[text] || "That's an interesting question! In our marketplace, we value quality and reliability above all.";
+
+        document.getElementById('dialogue-content').innerHTML +=
+            `<p><strong>You:</strong> ${text}</p><p><strong>${currentCharacter.userData.name}:</strong> ${response}</p>`;
+
+        document.getElementById('dialogue-content').scrollTop =
+            document.getElementById('dialogue-content').scrollHeight;
+    };
+
+    document.getElementById('custom-question-submit').addEventListener('click', () => {
+        const input = document.getElementById('custom-question-input');
+        if (input.value.trim() && currentCharacter) {
+            selectDialogue(input.value.trim());
+            input.value = '';
+        }
+    });
+
+    // Animation loop
+    let lastTime = 0;
+    let lastSaleCheck = 0;
+
+    function animate(time) {
+        requestAnimationFrame(animate);
+        const delta = (time - lastTime) / 1000;
+        lastTime = time;
+
+        // Movement
+        player.lastPosition.copy(player.position);
+
+        if (!player.isDancing) {
+            if (keys['w']) player.position.z -= player.speed;
+            if (keys['s']) player.position.z += player.speed;
+            if (keys['a']) player.position.x -= player.speed;
+            if (keys['d']) player.position.x += player.speed;
+        }
+
+        player.position.x = Math.max(-18, Math.min(18, player.position.x));
+        player.position.z = Math.max(-18, Math.min(18, player.position.z));
+
+        // Camera
+        camera.position.copy(player.position);
+        camera.rotation.y = mouseX;
+        camera.rotation.x = mouseY;
+
+        // Check nearby characters
+        nearbyCharacter = null;
+        let minDist = Infinity;
+        characters.forEach(char => {
+            const dist = player.position.distanceTo(char.position);
+            if (dist < 3 && dist < minDist) {
+                minDist = dist;
+                nearbyCharacter = char;
+            }
+        });
+
+        if (nearbyCharacter && !currentCharacter) {
+            document.getElementById('interaction-prompt').style.display = 'block';
+            document.getElementById('interaction-prompt').textContent = `Press E to talk to ${nearbyCharacter.userData.name}`;
+        } else {
+            document.getElementById('interaction-prompt').style.display = 'none';
+        }
+
+        // Simulate service sales every 10 seconds
+        if (time - lastSaleCheck > 10000) {
+            simulateServiceSales();
+            lastSaleCheck = time;
+            updateUI();
+        }
+
+        // Chaos decay
+        chaosLevel = Math.max(0, chaosLevel - delta * 2);
+        updateUI();
+
+        renderer.render(scene, camera);
+    }
+
+    animate(0);
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Initialize
+    updateUI();
+</script>
+</body>
+</html>
